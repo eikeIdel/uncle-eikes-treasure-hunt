@@ -1,0 +1,586 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Skizzen-Filter Labor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&family=Karla:wght@400;600&display=swap">
+<style>
+/* Layout: Werkbank – links das Blatt mit dem Hinweis, rechts der Regler-Kasten. Bewusst nur ein (Papier-)Look. */
+:root {
+  --desk: #e9e4d8;
+  --paper: #fbf8f1;
+  --ink: #2b2a27;
+  --muted: #6d675b;
+  --line: #cfc6b3;
+  --accent: #2f5d8a;
+  --accent-soft: #dbe6f1;
+  --tape: rgba(222, 205, 150, .72);
+  --f-hand: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive;
+  --f-title: "Caveat", "Segoe Script", "Bradley Hand", cursive;
+  --f-ui: "Karla", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+header h1 {
+  font-family: var(--f-title); font-weight: 700; font-size: clamp(2.2rem, 5vw, 3.2rem);
+  line-height: 1; margin: 0; text-wrap: balance;
+}
+header p { margin: 6px 0 0; color: var(--muted); max-width: 65ch; }
+
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+
+/* Hinweis-Karte */
+.card {
+  background: var(--paper);
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 12px 30px -14px rgba(60,45,20,.45);
+  padding: clamp(16px, 3vw, 32px);
+  display: grid; gap: 14px;
+  min-width: 0;
+}
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.card-head h2 { font-family: var(--f-title); font-weight: 700; font-size: 2.1rem; margin: 0; line-height: 1; }
+.card-head span { font-family: var(--f-hand); color: var(--muted); font-size: 1.05rem; }
+.photo { position: relative; justify-self: center; width: 100%; max-width: 760px; transform: rotate(-.6deg); }
+.photo canvas {
+  display: block; width: 100%; height: auto; max-width: 100%;
+  background: #fff; box-shadow: 0 6px 16px -8px rgba(0,0,0,.35);
+  touch-action: none;
+}
+.photo::before, .photo::after {
+  content: ""; position: absolute; width: 96px; height: 26px; background: var(--tape);
+  top: -11px; z-index: 1; box-shadow: 0 1px 2px rgba(0,0,0,.08);
+}
+.photo::before { left: 10%; transform: rotate(-4deg); }
+.photo::after { right: 10%; transform: rotate(5deg); }
+.compare-hint {
+  position: absolute; right: 8px; bottom: 8px; font: 600 12px var(--f-ui);
+  background: rgba(255,255,255,.88); color: var(--ink); padding: 3px 8px; border-radius: 99px;
+  pointer-events: none;
+}
+.clue {
+  font-family: var(--f-hand); font-size: 1.35rem; line-height: 1.45; margin: 0;
+  padding: 4px 6px; border-radius: 4px; outline: none; min-height: 2.9em;
+}
+.clue:focus-visible { box-shadow: 0 0 0 2px var(--accent-soft); }
+.scan-btn {
+  justify-self: center; font: 700 1.5rem var(--f-title); color: var(--paper); background: var(--ink);
+  border: 0; padding: 10px 28px; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  cursor: default; opacity: .92;
+}
+.sample-note { font-size: 13px; color: var(--muted); text-align: center; margin: -6px 0 0; }
+
+/* Regler-Kasten */
+.panel {
+  background: #f5f1e7; border: 1px solid var(--line); border-radius: 10px;
+  padding: 18px; display: grid; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px);
+  min-width: 0;
+}
+@media (max-width: 860px) { .panel { position: static; } }
+.panel h3 { margin: 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.group { display: grid; gap: 10px; }
+.upload {
+  display: grid; place-items: center; text-align: center; gap: 2px;
+  border: 1.5px dashed var(--line); border-radius: 8px; padding: 14px; cursor: pointer;
+  background: var(--paper); transition: border-color .15s, background .15s;
+}
+.upload:hover, .upload.drag { border-color: var(--accent); background: var(--accent-soft); }
+.upload strong { font-size: 14px; }
+.upload small { color: var(--muted); }
+.upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.seg { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 4px; background: #e8e1d1; padding: 3px; border-radius: 8px; }
+.seg button {
+  font: 600 13px var(--f-ui); border: 0; background: transparent; color: var(--muted);
+  padding: 7px 4px; border-radius: 6px; cursor: pointer; min-width: 0;
+}
+.seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.seg button:focus-visible, .presets button:focus-visible, .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button {
+  font: 600 13px var(--f-ui); background: var(--paper); border: 1px solid var(--line); color: var(--ink);
+  padding: 5px 10px; border-radius: 99px; cursor: pointer;
+}
+.presets button:hover { border-color: var(--accent); }
+
+.slider { display: grid; gap: 3px; }
+.slider label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+.slider output { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400; }
+.slider small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.check input { accent-color: var(--accent); margin-top: 3px; }
+.check small { display: block; color: var(--muted); font-size: 12px; }
+
+.copy {
+  font: 600 14px var(--f-ui); background: var(--accent); color: #fff; border: 0;
+  padding: 10px 14px; border-radius: 8px; cursor: pointer;
+}
+.copy-status { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
+pre.settings {
+  margin: 0; font-size: 12px; background: var(--paper); border: 1px solid var(--line);
+  padding: 8px; border-radius: 6px; overflow-x: auto; user-select: all;
+}
+.error { background: #fbe9e4; color: #7a2615; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Skizzen-Filter Labor</h1>
+    <p>Lade ein Foto vom Umfeld eines Verstecks und stell den Look für die Schnitzeljagd ein. Gedrückt halten auf dem Bild zeigt das Original. Wenn es passt, kopier die Einstellungen und schick sie mir.</p>
+  </header>
+
+  <div class="bench">
+    <article class="card" aria-label="Vorschau eines Hinweises">
+      <div class="card-head">
+        <h2>Hinweis 3</h2>
+        <span>von 7</span>
+      </div>
+      <div class="photo">
+        <canvas id="out" aria-label="Gefiltertes Foto"></canvas>
+        <span class="compare-hint" id="compareHint">Original</span>
+      </div>
+      <p class="sample-note" id="sampleNote">Beispielbild – lade rechts dein eigenes Foto hoch.</p>
+      <p class="clue" id="clue" contenteditable="true" spellcheck="false">Wo die alte Bank unter der Linde wartet, zählst du drei Latten vom Weg aus. Darunter klebt dein nächster Hinweis.</p>
+      <button class="scan-btn" type="button" tabindex="-1" aria-hidden="true">QR-Code scannen</button>
+      <div class="error" id="glError" hidden>Dein Browser kann kein WebGL. Der Filter braucht WebGL – probier einen aktuellen Chrome, Firefox oder Safari.</div>
+    </article>
+
+    <aside class="panel" aria-label="Filter-Einstellungen">
+      <div class="group">
+        <h3>Foto</h3>
+        <label class="upload" id="drop">
+          <input type="file" id="file" accept="image/*">
+          <strong>Foto auswählen</strong>
+          <small>oder hierher ziehen</small>
+        </label>
+      </div>
+
+      <div class="group">
+        <h3>Vorlagen</h3>
+        <div class="presets" id="presets">
+          <button type="button" data-preset="tusche">Tusche</button>
+          <button type="button" data-preset="koloriert">Kolorierte Skizze</button>
+          <button type="button" data-preset="bleistift">Bleistift</button>
+          <button type="button" data-preset="schatzkarte">Schatzkarte</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Stil</h3>
+        <div class="seg" style="--n:2" id="modeSeg">
+          <button type="button" data-mode="ink" aria-pressed="true">Ink</button>
+          <button type="button" data-mode="pencil" aria-pressed="false">Bleistift</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="slider">
+          <label for="desat">Entsättigung <output id="desatOut"></output></label>
+          <input type="range" id="desat" min="0" max="100" step="1">
+          <small>100 % = schwarz-weiß, darunter bleiben blasse Farben.</small>
+        </div>
+        <div class="slider">
+          <label for="ink"><span id="inkLabel">Ink-Stärke</span> <output id="inkOut"></output></label>
+          <input type="range" id="ink" min="0" max="100" step="1">
+        </div>
+        <div class="slider">
+          <label for="width">Strichbreite <output id="widthOut"></output></label>
+          <input type="range" id="width" min="1" max="4" step="0.1">
+        </div>
+        <div class="slider" id="smoothWrap">
+          <label for="smooth">Glätten <output id="smoothOut"></output></label>
+          <input type="range" id="smooth" min="0" max="100" step="1">
+          <small>Gegen Bildrauschen: weniger Pünktchen, nur die wichtigen Kanten.</small>
+        </div>
+        <div class="slider">
+          <label for="bright">Helligkeit <output id="brightOut"></output></label>
+          <input type="range" id="bright" min="-50" max="50" step="1">
+        </div>
+        <div class="slider">
+          <label for="contrast">Kontrast <output id="contrastOut"></output></label>
+          <input type="range" id="contrast" min="-50" max="50" step="1">
+        </div>
+        <label class="check" id="orderWrap">
+          <input type="checkbox" id="order">
+          <span>Erst entsättigen, dann Ink<small>Aus: Ink findet auch Farbkanten (z. B. rote Tür auf grüner Hecke).</small></span>
+        </label>
+      </div>
+
+      <div class="group">
+        <h3>Papier</h3>
+        <div class="seg" style="--n:4" id="paperSeg">
+          <button type="button" data-paper="0" aria-pressed="true">Weiß</button>
+          <button type="button" data-paper="1" aria-pressed="false">Pergament</button>
+          <button type="button" data-paper="2" aria-pressed="false">Kariert</button>
+          <button type="button" data-paper="3" aria-pressed="false">Liniert</button>
+        </div>
+        <div class="slider">
+          <label for="grain">Papier-Körnung <output id="grainOut"></output></label>
+          <input type="range" id="grain" min="0" max="100" step="1">
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Einstellungen</h3>
+        <button class="copy" type="button" id="copy">Einstellungen kopieren</button>
+        <p class="copy-status" id="copyStatus" aria-live="polite"></p>
+        <pre class="settings" id="settings"></pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PRESETS = {
+    tusche:      { mode: "ink",    desat: 100, ink: 60, width: 1.6, smooth: 45, bright: 30, contrast: 12, order: true,  paper: 0, grain: 20 },
+    koloriert:   { mode: "ink",    desat: 70,  ink: 55, width: 1.4, smooth: 35, bright: 22, contrast: 4,  order: false, paper: 0, grain: 30 },
+    bleistift:   { mode: "pencil", desat: 100, ink: 40, width: 2.2, smooth: 0,  bright: 0,  contrast: 10, order: true,  paper: 0, grain: 45 },
+    schatzkarte: { mode: "ink",    desat: 88,  ink: 58, width: 1.8, smooth: 45, bright: 24, contrast: 8,  order: true,  paper: 1, grain: 55 },
+  };
+  const state = { ...PRESETS.koloriert };
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("out");
+  const gl = canvas.getContext("webgl", { preserveDrawingBuffer: false, premultipliedAlpha: false });
+  if (!gl) { $("glError").hidden = false; return; }
+
+  const VS = `
+    attribute vec2 p; varying vec2 uv;
+    void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
+
+  // Ink-Teil nach glfx.js (Evan Wallace, MIT), erweitert um Entsättigung, Bleistift-Modus und Papier.
+  const FS = `
+    precision highp float;
+    varying vec2 uv;
+    uniform sampler2D img;
+    uniform vec2 texel;
+    uniform vec2 res;
+    uniform int mode;        // 0 ink, 1 pencil
+    uniform float sat;       // 1 = volle Farbe, 0 = grau
+    uniform float ink;       // 0..1
+    uniform float width;     // Abtastabstand
+    uniform float smoothAmt; // 0..1 Vorglättung gegen Bildrauschen
+    uniform float bright;    // -0.5..0.5
+    uniform float contrast;  // -0.5..0.5
+    uniform int desatFirst;
+    uniform int paper;
+    uniform float grain;
+    uniform int showOriginal;
+
+    float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
+    vec3 desat(vec3 c, float s){ return mix(vec3(lum(c)), c, s); }
+    vec3 src(vec2 t){
+      vec3 c = texture2D(img, t).rgb;
+      if (smoothAmt > 0.) {
+        vec2 r = texel * (.5 + smoothAmt * 3.);
+        vec3 b = c * 4.;
+        b += (texture2D(img, t + vec2(r.x, 0.)).rgb + texture2D(img, t - vec2(r.x, 0.)).rgb
+            + texture2D(img, t + vec2(0., r.y)).rgb + texture2D(img, t - vec2(0., r.y)).rgb) * 2.;
+        b += texture2D(img, t + r).rgb + texture2D(img, t - r).rgb
+            + texture2D(img, t + vec2(r.x, -r.y)).rgb + texture2D(img, t + vec2(-r.x, r.y)).rgb;
+        c = b / 16.;
+      }
+      return desatFirst == 1 ? desat(c, sat) : c;
+    }
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float vnoise(vec2 p){
+      vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+      return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+    }
+
+    void main(){
+      vec3 orig = texture2D(img, uv).rgb;
+      if (showOriginal == 1) { gl_FragColor = vec4(orig, 1.); return; }
+      vec2 dx = vec2(texel.x * width, 0.), dy = vec2(0., texel.y * width);
+      vec3 col;
+
+      if (mode == 0) {
+        vec3 base = src(uv);
+        vec3 bigA = vec3(0.), smallA = vec3(0.); float bigT = 0., smallT = 0.;
+        for (float x = -2.; x <= 2.; x += 1.) {
+          for (float y = -2.; y <= 2.; y += 1.) {
+            vec3 s = src(uv + dx*x + dy*y);
+            bigA += s; bigT += 1.;
+            if (abs(x) + abs(y) < 2.) { smallA += s; smallT += 1.; }
+          }
+        }
+        vec3 edge = max(vec3(0.), bigA/bigT - smallA/smallT);
+        float power = ink*ink*ink*ink*ink;
+        col = base - dot(edge, edge) * power * 100000.;
+        if (desatFirst == 0) col = desat(col, sat);
+      } else {
+        // Bleistift: Graustufe / weichgezeichnete Graustufe (= Color Dodge mit invertierter Kopie)
+        float g = lum(texture2D(img, uv).rgb);
+        float b = 0., wt = 0.;
+        for (float x = -3.; x <= 3.; x += 1.) {
+          for (float y = -3.; y <= 3.; y += 1.) {
+            float w = exp(-(x*x + y*y) / 8.);
+            b += lum(texture2D(img, uv + dx*x*1.5 + dy*y*1.5).rgb) * w; wt += w;
+          }
+        }
+        b /= wt;
+        float d = clamp(g / max(b, .002), 0., 1.);
+        d = pow(d, 1. + ink * 6.);
+        vec3 tint = orig / max(lum(orig), .06);
+        col = vec3(d) * mix(vec3(1.), clamp(tint, 0., 1.6), sat * .8);
+      }
+
+      col = (col - .5) * (1. + contrast * 1.6) + .5 + bright * .6;
+      col = clamp(col, 0., 1.);
+
+      // Papier
+      vec2 px = uv * res;
+      vec3 paperCol = vec3(1.);
+      if (paper == 1) {
+        paperCol = vec3(.96,.9,.76);
+        float v = distance(uv, vec2(.5));
+        paperCol *= 1. - smoothstep(.35, .8, v) * .28;
+        paperCol *= .94 + .06 * vnoise(px / 60.);
+      }
+      float unit = max(res.x, res.y) / 40.;
+      if (paper == 2) {
+        vec2 g2 = abs(fract(px / unit) - .5);
+        float line = 1. - smoothstep(0., 1.4 / unit, min(.5 - g2.x, .5 - g2.y));
+        paperCol = mix(paperCol, vec3(.72,.82,.93), line * .9);
+      }
+      if (paper == 3) {
+        float gy = abs(fract(px.y / (unit * 1.4)) - .5);
+        float line = 1. - smoothstep(0., 1.4 / (unit*1.4), .5 - gy);
+        paperCol = mix(paperCol, vec3(.72,.82,.93), line * .9);
+        float margin = 1. - smoothstep(0., 1.5, abs(px.x - unit * 2.5));
+        paperCol = mix(paperCol, vec3(.93,.62,.62), margin * .85);
+      }
+      col *= paperCol;
+      float n = vnoise(px / 2.5) * .55 + vnoise(px / 9.) * .45;
+      col *= 1. - grain * .22 * (n - .3);
+      gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+    }`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const pLoc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(pLoc);
+  gl.vertexAttribPointer(pLoc, 2, gl.FLOAT, false, 0, 0);
+  const U = {};
+  ["img","texel","res","mode","sat","ink","width","smoothAmt","bright","contrast","desatFirst","paper","grain","showOriginal"]
+    .forEach((n) => U[n] = gl.getUniformLocation(prog, n));
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  let imgW = 0, imgH = 0, showOriginal = false, queued = false;
+
+  function setImage(source) {
+    const MAX = 1400;
+    const sw = source.width, sh = source.height;
+    const k = Math.min(1, MAX / Math.max(sw, sh));
+    const c = document.createElement("canvas");
+    c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+    imgW = c.width; imgH = c.height;
+    canvas.width = imgW; canvas.height = imgH;
+    gl.viewport(0, 0, imgW, imgH);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    render();
+  }
+
+  function draw() {
+    queued = false;
+    if (!imgW) return;
+    gl.uniform1i(U.img, 0);
+    gl.uniform2f(U.texel, 1 / imgW, 1 / imgH);
+    gl.uniform2f(U.res, imgW, imgH);
+    gl.uniform1i(U.mode, state.mode === "pencil" ? 1 : 0);
+    gl.uniform1f(U.sat, 1 - state.desat / 100);
+    gl.uniform1f(U.ink, state.ink / 100);
+    gl.uniform1f(U.width, state.width);
+    gl.uniform1f(U.smoothAmt, state.smooth / 100);
+    gl.uniform1f(U.bright, state.bright / 100);
+    gl.uniform1f(U.contrast, state.contrast / 100);
+    gl.uniform1i(U.desatFirst, state.order ? 1 : 0);
+    gl.uniform1i(U.paper, state.paper);
+    gl.uniform1f(U.grain, state.grain / 100);
+    gl.uniform1i(U.showOriginal, showOriginal ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  function render() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
+
+  // ---------- UI ----------
+  const sliders = {
+    desat:    (v) => v + " %",
+    ink:      (v) => v + " %",
+    width:    (v) => Number(v).toFixed(1) + " px",
+    smooth:   (v) => v + " %",
+    bright:   (v) => (v > 0 ? "+" : "") + v,
+    contrast: (v) => (v > 0 ? "+" : "") + v,
+    grain:    (v) => v + " %",
+  };
+  function syncUI() {
+    for (const k in sliders) { $(k).value = state[k]; $(k + "Out").textContent = sliders[k](state[k]); }
+    $("order").checked = state.order;
+    for (const b of $("modeSeg").children) b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode));
+    for (const b of $("paperSeg").children) b.setAttribute("aria-pressed", String(Number(b.dataset.paper) === state.paper));
+    $("inkLabel").textContent = state.mode === "pencil" ? "Strich-Dunkelheit" : "Ink-Stärke";
+    $("orderWrap").hidden = state.mode === "pencil";
+    $("smoothWrap").hidden = state.mode === "pencil";
+    $("settings").textContent = JSON.stringify(state);
+    render();
+  }
+  for (const k in sliders) $(k).addEventListener("input", (e) => { state[k] = Number(e.target.value); syncUI(); });
+  $("order").addEventListener("change", (e) => { state.order = e.target.checked; syncUI(); });
+  $("modeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.mode = b.dataset.mode; syncUI(); } });
+  $("paperSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.paper = Number(b.dataset.paper); syncUI(); } });
+  $("presets").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    Object.assign(state, PRESETS[b.dataset.preset]); syncUI();
+  });
+
+  // Vorher/Nachher: gedrückt halten
+  const hint = $("compareHint"); hint.hidden = true;
+  const press = (on) => { showOriginal = on; hint.hidden = !on; render(); };
+  canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); press(true); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => canvas.addEventListener(t, () => press(false)));
+
+  // Kopieren
+  $("copy").addEventListener("click", () => {
+    const text = JSON.stringify(state);
+    const done = (msg) => { $("copyStatus").textContent = msg; };
+    const fallback = () => {
+      const r = document.createRange(); r.selectNodeContents($("settings"));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      done("Text ist markiert – mit Strg+C bzw. ⌘+C kopieren.");
+    };
+    try {
+      navigator.clipboard.writeText(text).then(() => done("Kopiert. Füg es einfach im Chat ein."), fallback);
+    } catch (_) { fallback(); }
+  });
+
+  // Upload
+  function loadFile(file) {
+    if (!file || !file.type.startsWith("image/")) { $("copyStatus").textContent = "Das ist kein Bild. Bitte ein JPG, PNG oder HEIC-Foto wählen."; return; }
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => { setImage(im); URL.revokeObjectURL(url); $("sampleNote").hidden = true; };
+    im.onerror = () => { $("copyStatus").textContent = "Das Bild ließ sich nicht öffnen. HEIC-Fotos vom iPhone gehen nicht in jedem Browser – probier JPG."; };
+    im.src = url;
+  }
+  $("file").addEventListener("change", (e) => loadFile(e.target.files[0]));
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
+  drop.addEventListener("drop", (e) => loadFile(e.dataTransfer.files[0]));
+  document.addEventListener("paste", (e) => {
+    const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+    if (item) loadFile(item.getAsFile());
+  });
+
+  // ---------- Beispielbild: Parkbank unter einem Baum (prozedural gemalt) ----------
+  function sample() {
+    const W = 1200, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // Himmel
+    let g = x.createLinearGradient(0, 0, 0, H * .55);
+    g.addColorStop(0, "#7fa9d6"); g.addColorStop(1, "#cfe0ee");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // Wolken
+    x.fillStyle = "rgba(255,255,255,.75)";
+    for (let i = 0; i < 26; i++) { x.beginPath(); x.ellipse(120 + (i % 13) * 85 + rnd() * 40, 70 + Math.floor(i / 13) * 70 + rnd() * 30, 60 + rnd() * 40, 18 + rnd() * 12, 0, 0, 7); x.fill(); }
+    // Hügel und Häuser im Hintergrund
+    x.fillStyle = "#8fa780"; x.beginPath(); x.moveTo(0, 420);
+    for (let i = 0; i <= W; i += 40) x.lineTo(i, 400 - Math.sin(i / 180) * 30 - rnd() * 8);
+    x.lineTo(W, 520); x.lineTo(0, 520); x.fill();
+    for (let i = 0; i < 6; i++) {
+      const hx = 640 + i * 90, hy = 360 + (i % 2) * 14, hw = 70, hh = 60;
+      x.fillStyle = ["#d9cbb0", "#e6dcc8", "#cdb79a"][i % 3]; x.fillRect(hx, hy, hw, hh);
+      x.fillStyle = "#9c4a35"; x.beginPath(); x.moveTo(hx - 6, hy); x.lineTo(hx + hw / 2, hy - 34); x.lineTo(hx + hw + 6, hy); x.fill();
+      x.fillStyle = "#4b5a68"; x.fillRect(hx + 12, hy + 16, 14, 16); x.fillRect(hx + 44, hy + 16, 14, 16);
+    }
+    // Wiese
+    g = x.createLinearGradient(0, 470, 0, H); g.addColorStop(0, "#7c9a4f"); g.addColorStop(1, "#4f6e2e");
+    x.fillStyle = g; x.fillRect(0, 470, W, H);
+    // Weg
+    x.fillStyle = "#c9b48e"; x.beginPath(); x.moveTo(470, 470); x.lineTo(560, 470); x.lineTo(900, H); x.lineTo(260, H); x.fill();
+    for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(90,70,40,${rnd() * .25})`; const yy = 470 + rnd() * 330; const t = (yy - 470) / 330; x.fillRect(470 - t * 210 + rnd() * (90 + t * 550), yy, 2 + rnd() * 3, 2); }
+    // Grashalme
+    for (let i = 0; i < 2600; i++) {
+      const gx = rnd() * W, gy = 480 + rnd() * 320, l = 6 + rnd() * 14;
+      x.strokeStyle = `hsl(${85 + rnd() * 25},${35 + rnd() * 20}%,${22 + rnd() * 22}%)`;
+      x.lineWidth = 1.2; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + (rnd() - .5) * 6, gy - l); x.stroke();
+    }
+    // Zaun
+    for (let i = 0; i < 9; i++) {
+      const fx = 40 + i * 44; x.fillStyle = "#efe9dd"; x.fillRect(fx, 420, 14, 86);
+      x.beginPath(); x.moveTo(fx, 420); x.lineTo(fx + 7, 408); x.lineTo(fx + 14, 420); x.fill();
+    }
+    x.fillStyle = "#e3dccd"; x.fillRect(30, 440, 400, 9); x.fillRect(30, 478, 400, 9);
+    // Baum (Linde)
+    x.fillStyle = "#5a4330"; x.beginPath(); x.moveTo(925, 600); x.lineTo(985, 600); x.lineTo(968, 300); x.lineTo(942, 300); x.fill();
+    for (let i = 0; i < 40; i++) { x.strokeStyle = "rgba(30,20,10,.35)"; x.beginPath(); const tx = 935 + rnd() * 40; x.moveTo(tx, 300 + rnd() * 50); x.lineTo(tx + (rnd() - .5) * 8, 560 + rnd() * 40); x.stroke(); }
+    for (let i = 0; i < 520; i++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 210;
+      const lx = 955 + Math.cos(a) * r * 1.15, ly = 220 + Math.sin(a) * r * .8;
+      x.fillStyle = `hsl(${95 + rnd() * 30},${38 + rnd() * 20}%,${18 + rnd() * 26 + (ly < 200 ? 8 : 0)}%)`;
+      x.beginPath(); x.ellipse(lx, ly, 10 + rnd() * 16, 8 + rnd() * 10, rnd() * 3, 0, 7); x.fill();
+    }
+    // Bank
+    x.fillStyle = "rgba(30,40,20,.35)"; x.beginPath(); x.ellipse(735, 655, 190, 22, 0, 0, 7); x.fill();
+    const plank = (px, py, pw, ph, col) => {
+      x.fillStyle = col; x.fillRect(px, py, pw, ph);
+      x.strokeStyle = "rgba(60,30,10,.35)"; x.lineWidth = 1;
+      for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(px, py + ph * (k + .5) / 4 + (rnd() - .5) * 2); x.lineTo(px + pw, py + ph * (k + .5) / 4 + (rnd() - .5) * 2); x.stroke(); }
+    };
+    x.fillStyle = "#2f2f2f"; x.fillRect(585, 560, 14, 95); x.fillRect(875, 560, 14, 95); x.fillRect(592, 470, 10, 100); x.fillRect(872, 470, 10, 100);
+    plank(560, 470, 350, 22, "#a8683a"); plank(560, 500, 350, 22, "#b07242"); plank(560, 530, 350, 22, "#a46536");
+    plank(545, 570, 380, 18, "#b97c4a"); plank(545, 592, 380, 18, "#ad703f");
+    // Laterne
+    x.fillStyle = "#2c3138"; x.fillRect(176, 250, 12, 380); x.fillRect(164, 620, 36, 14);
+    x.fillStyle = "#3a4048"; x.beginPath(); x.moveTo(160, 250); x.lineTo(204, 250); x.lineTo(196, 205); x.lineTo(168, 205); x.fill();
+    x.fillStyle = "#f3e3a2"; x.fillRect(170, 212, 24, 34);
+    // Rote Mülltonne
+    x.fillStyle = "#b8352a"; x.fillRect(1040, 560, 60, 90); x.fillStyle = "#8e261d"; x.fillRect(1034, 552, 72, 12);
+    // Leichtes Rauschen wie bei einem Handyfoto
+    const d = x.getImageData(0, 0, W, H), a = d.data;
+    for (let i = 0; i < a.length; i += 4) { const n = (rnd() - .5) * 8; a[i] += n; a[i + 1] += n; a[i + 2] += n; }
+    x.putImageData(d, 0, 0);
+    return c;
+  }
+
+  syncUI();
+  setImage(sample());
+})();
+</script>
+
+</body></html>
