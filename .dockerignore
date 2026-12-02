@@ -1,0 +1,9 @@
+.git
+.next
+node_modules
+data
+test-results
+demo
+docs
+*.tsbuildinfo
+.env*
