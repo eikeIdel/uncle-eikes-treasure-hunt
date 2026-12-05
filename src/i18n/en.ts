@@ -112,6 +112,19 @@ const en: Dict = {
       `Hi,\n\nsomeone tried to create a new account at Unc' Eik's Treasure Hunt with this email address. There already is an account for it.\n\nLog in here:\n${link}\n\nIf this wasn't you, you can ignore this email.\n`,
   },
 
+  account: {
+    heading: "Account",
+    loggedInAs: (email: string) => `Logged in as ${email}`,
+    delete: "Delete account …",
+    deleteText:
+      "Permanently deletes your account with all treasure hunts, clues and images. Your invitation link stops working. Accounts you invited are kept.",
+    passwordLabel: "Your password, to confirm",
+    deleteButton: "Delete account permanently",
+    deleting: "Deleting …",
+    wrongPassword: "The password is incorrect.",
+    deleted: "Your account has been deleted.",
+  },
+
   invite: {
     heading: "Invite people",
     text: "Anyone with this link can create their own account. It stays valid until you generate a new one. It also appears at the goal of your treasure hunts.",

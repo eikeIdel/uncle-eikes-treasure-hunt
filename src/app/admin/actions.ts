@@ -8,6 +8,7 @@ import { baseUrl } from "@/lib/qr";
 import { mailAvailable } from "@/lib/mail";
 import { confirmSignup, isValidEmail, normalizeEmail, startSignup } from "@/lib/signup";
 import { inviterFor, regenerateInviteCode } from "@/lib/invites";
+import { checkPassword, deleteAccount } from "@/lib/account";
 import {
   createHint,
   createHunt,
@@ -54,6 +55,15 @@ export async function registerAction(_prev: FormState, form: FormData): Promise<
     return { error: t.register.sendFailed, email };
   }
   return { sentTo: email };
+}
+
+export async function deleteAccountAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const t = await getDict();
+  if (!checkPassword(user.id, String(form.get("password") ?? ""))) return { error: t.account.wrongPassword };
+  deleteAccount(user.id);
+  await logout();
+  redirect("/admin/login?deleted=1");
 }
 
 export async function regenerateInviteAction() {

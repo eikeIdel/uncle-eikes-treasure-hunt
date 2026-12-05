@@ -5,6 +5,7 @@ import { getDict } from "@/i18n/server";
 import { getInviteCode, inviteLink } from "@/lib/invites";
 import { baseUrl } from "@/lib/qr";
 import InviteBox from "./InviteBox";
+import AccountBox from "./AccountBox";
 import { createHuntAction } from "../actions";
 
 export default async function AdminHome() {
@@ -48,6 +49,8 @@ export default async function AdminHome() {
       )}
 
       <InviteBox link={invite} />
+
+      <AccountBox email={user.email} />
     </div>
   );
 }

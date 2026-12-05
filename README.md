@@ -50,6 +50,11 @@ Wer sich registriert, setzt einen Haken für die Einwilligung und bekommt eine M
 Bestätigungslink (24 Stunden gültig). Erst nach dem Klick auf „Konto aktivieren“ entsteht das Konto; Zeitpunkt der
 Einwilligung und der Anlage werden gespeichert. Jedes Konto sieht nur seine eigenen Schnitzeljagden.
 
+**Konto löschen:** Unten im Verwaltungsbereich unter „Konto“. Nach Eingabe des Passworts werden das Konto, alle
+seine Schnitzeljagden, Hinweise und Bilder endgültig gelöscht; der Einladungslink wird ungültig. Eingeladene Konten
+bleiben bestehen. Hinweis: Das Konto aus `ADMIN_EMAIL`/`ADMIN_PASSWORD` legt die App beim nächsten Start wieder an,
+solange diese Variablen gesetzt sind.
+
 **Wichtig beim Umsortieren:** Jeder Hinweis, dessen Position sich ändert, bekommt einen neuen Code. Schon gedruckte
 Codes dieser Hinweise funktionieren danach nicht mehr. So kann es keine Verwechslung geben. Die App zeigt dann
 „QR-Codes neu drucken“ an.

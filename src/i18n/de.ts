@@ -112,6 +112,19 @@ const de = {
       `Hallo,\n\njemand wollte mit dieser E-Mail-Adresse ein neues Konto bei Unc' Eik's Treasure Hunt anlegen. Für diese Adresse gibt es aber schon ein Konto.\n\nHier meldest du dich an:\n${link}\n\nWenn du das nicht warst, kannst du diese Mail ignorieren.\n`,
   },
 
+  account: {
+    heading: "Konto",
+    loggedInAs: (email: string) => `Angemeldet als ${email}`,
+    delete: "Konto löschen …",
+    deleteText:
+      "Löscht dein Konto mit allen Schnitzeljagden, Hinweisen und Bildern endgültig. Dein Einladungslink funktioniert danach nicht mehr. Konten, die du eingeladen hast, bleiben bestehen.",
+    passwordLabel: "Zur Bestätigung dein Passwort",
+    deleteButton: "Konto endgültig löschen",
+    deleting: "Lösche …",
+    wrongPassword: "Das Passwort stimmt nicht.",
+    deleted: "Dein Konto wurde gelöscht.",
+  },
+
   invite: {
     heading: "Leute einladen",
     text: "Mit diesem Link kann sich jede und jeder ein eigenes Konto anlegen. Er gilt, bis du einen neuen erzeugst. Am Ziel deiner Schnitzeljagden erscheint er auch.",
