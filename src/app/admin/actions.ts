@@ -9,6 +9,7 @@ import { mailAvailable } from "@/lib/mail";
 import { confirmSignup, isValidEmail, normalizeEmail, startSignup } from "@/lib/signup";
 import { inviterFor, regenerateInviteCode } from "@/lib/invites";
 import { checkPassword, deleteAccount } from "@/lib/account";
+import { completePasswordReset, requestPasswordReset } from "@/lib/reset";
 import {
   createHint,
   createHunt,
@@ -64,6 +65,31 @@ export async function deleteAccountAction(_prev: FormState, form: FormData): Pro
   deleteAccount(user.id);
   await logout();
   redirect("/admin/login?deleted=1");
+}
+
+export async function requestResetAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const t = await getDict();
+  if (!mailAvailable()) return { error: t.register.disabled };
+  const email = normalizeEmail(String(form.get("email") ?? ""));
+  if (!isValidEmail(email)) return { error: t.register.invalidEmail, email };
+  try {
+    await requestPasswordReset(email, await baseUrl(), t);
+  } catch (e) {
+    console.error("Passwort-Mail fehlgeschlagen:", e);
+    return { error: t.register.sendFailed, email };
+  }
+  return { sentTo: email };
+}
+
+export async function completeResetAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const t = await getDict();
+  const password = String(form.get("password") ?? "");
+  if (password.length < 10 || password.length > 200) return { error: t.register.passwordTooShort };
+  if (password !== String(form.get("passwordRepeat") ?? "")) return { error: t.register.passwordMismatch };
+  const userId = completePasswordReset(String(form.get("token") ?? ""), password);
+  if (userId === null) return { error: t.reset.invalid };
+  await startSession(userId);
+  redirect("/admin");
 }
 
 export async function regenerateInviteAction() {

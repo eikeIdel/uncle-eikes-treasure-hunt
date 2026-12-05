@@ -58,6 +58,11 @@ CREATE TABLE IF NOT EXISTS pending_signups (
   expires_at INTEGER NOT NULL,
   invited_by INTEGER
 );
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
 `;
 
 function columns(sqlite: Database.Database, table: string): string[] {

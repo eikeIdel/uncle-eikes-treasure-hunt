@@ -112,6 +112,27 @@ const en: Dict = {
       `Hi,\n\nsomeone tried to create a new account at Unc' Eik's Treasure Hunt with this email address. There already is an account for it.\n\nLog in here:\n${link}\n\nIf this wasn't you, you can ignore this email.\n`,
   },
 
+  reset: {
+    forgot: "Forgot password?",
+    title: "Reset password",
+    intro: "Enter the email address of your account. We'll send you a link to set a new password.",
+    submit: "Send link",
+    submitting: "Sending …",
+    sentTitle: "Check your inbox",
+    sent: (email: string) =>
+      `If there's an account for ${email}, an email with a link is on its way. The link is valid for one hour. Check your spam folder too.`,
+    newTitle: "New password",
+    newPassword: "New password",
+    save: "Save password",
+    saving: "Saving …",
+    invalid: "This link is invalid or has expired. Just request a new one.",
+    requestNew: "Request a new link",
+    backToLogin: "Back to login",
+    mailSubject: "New password for Unc' Eik's Treasure Hunt",
+    mailBody: (link: string) =>
+      `Hi,\n\nsomeone (hopefully you) wants to reset the password of your account at Unc' Eik's Treasure Hunt.\n\nUse this link to set a new password:\n${link}\n\nThe link is valid for one hour and works only once. If this wasn't you, just ignore this email. Your current password stays valid.\n`,
+  },
+
   account: {
     heading: "Account",
     loggedInAs: (email: string) => `Logged in as ${email}`,

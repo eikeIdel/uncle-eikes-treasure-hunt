@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import LangSwitch from "@/components/LangSwitch";
@@ -22,6 +23,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
           )}
           <p className="mt-2 text-sm text-muted">{t.auth.loginIntro}</p>
           <LoginForm />
+          <p className="mt-3 mb-0 text-sm">
+            <Link href="/admin/reset" className="text-accent underline underline-offset-4">
+              {t.reset.forgot}
+            </Link>
+          </p>
           <p className="mt-5 mb-0 text-sm text-muted">{t.auth.inviteOnlyHint}</p>
         </div>
         <LangSwitch className="justify-self-center" />

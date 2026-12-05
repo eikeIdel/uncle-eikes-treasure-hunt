@@ -11,6 +11,15 @@ export const users = sqliteTable("users", {
   invitedBy: integer("invited_by"),
 });
 
+/** Link zum Zurücksetzen des Passworts; gespeichert wird nur der Hash des Tokens. */
+export const passwordResets = sqliteTable("password_resets", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+});
+
 /** Registrierung, die noch auf den Klick in der Bestätigungs-Mail wartet (Double-Opt-in). */
 export const pendingSignups = sqliteTable("pending_signups", {
   tokenHash: text("token_hash").primaryKey(),

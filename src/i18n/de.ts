@@ -112,6 +112,27 @@ const de = {
       `Hallo,\n\njemand wollte mit dieser E-Mail-Adresse ein neues Konto bei Unc' Eik's Treasure Hunt anlegen. Für diese Adresse gibt es aber schon ein Konto.\n\nHier meldest du dich an:\n${link}\n\nWenn du das nicht warst, kannst du diese Mail ignorieren.\n`,
   },
 
+  reset: {
+    forgot: "Passwort vergessen?",
+    title: "Passwort zurücksetzen",
+    intro: "Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort vergibst.",
+    submit: "Link anfordern",
+    submitting: "Sende …",
+    sentTitle: "Schau in dein Postfach",
+    sent: (email: string) =>
+      `Wenn es für ${email} ein Konto gibt, ist eine Mail mit einem Link unterwegs. Der Link gilt eine Stunde. Schau auch im Spam-Ordner nach.`,
+    newTitle: "Neues Passwort",
+    newPassword: "Neues Passwort",
+    save: "Passwort speichern",
+    saving: "Speichere …",
+    invalid: "Dieser Link ist ungültig oder abgelaufen. Fordere einfach einen neuen an.",
+    requestNew: "Neuen Link anfordern",
+    backToLogin: "Zurück zur Anmeldung",
+    mailSubject: "Neues Passwort für Unc' Eik's Treasure Hunt",
+    mailBody: (link: string) =>
+      `Hallo,\n\njemand (hoffentlich du) möchte das Passwort für dein Konto bei Unc' Eik's Treasure Hunt zurücksetzen.\n\nÜber diesen Link vergibst du ein neues Passwort:\n${link}\n\nDer Link gilt eine Stunde und funktioniert nur einmal. Wenn du das nicht warst, ignoriere diese Mail einfach. Dein bisheriges Passwort bleibt dann gültig.\n`,
+  },
+
   account: {
     heading: "Konto",
     loggedInAs: (email: string) => `Angemeldet als ${email}`,

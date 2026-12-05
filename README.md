@@ -50,6 +50,10 @@ Wer sich registriert, setzt einen Haken für die Einwilligung und bekommt eine M
 Bestätigungslink (24 Stunden gültig). Erst nach dem Klick auf „Konto aktivieren“ entsteht das Konto; Zeitpunkt der
 Einwilligung und der Anlage werden gespeichert. Jedes Konto sieht nur seine eigenen Schnitzeljagden.
 
+**Passwort vergessen:** Auf der Login-Seite führt „Passwort vergessen?“ zu `/admin/reset`. Gibt es ein Konto zur
+Adresse, kommt eine Mail mit einem Link (1 Stunde gültig, nur einmal nutzbar). Danach sind alle bisherigen Anmeldungen
+beendet. Die Seite antwortet immer gleich, damit sich nicht prüfen lässt, welche Adressen ein Konto haben.
+
 **Konto löschen:** Unten im Verwaltungsbereich unter „Konto“. Nach Eingabe des Passworts werden das Konto, alle
 seine Schnitzeljagden, Hinweise und Bilder endgültig gelöscht; der Einladungslink wird ungültig. Eingeladene Konten
 bleiben bestehen. Hinweis: Das Konto aus `ADMIN_EMAIL`/`ADMIN_PASSWORD` legt die App beim nächsten Start wieder an,
