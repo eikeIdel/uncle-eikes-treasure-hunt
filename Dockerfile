@@ -1,4 +1,4 @@
-# Uncle Eikes Schatzsuche – Image für Coolify (oder jedes andere Docker-Hosting)
+# Unc' Eik's Treasure Hunt – Image für Coolify (oder jedes andere Docker-Hosting)
 
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app

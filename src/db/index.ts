@@ -33,16 +33,94 @@ CREATE TABLE IF NOT EXISTS hints (
   hunt_id INTEGER NOT NULL REFERENCES hunts(id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
   token TEXT NOT NULL UNIQUE,
+  title TEXT,
+  is_last INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS hints_hunt_pos ON hints(hunt_id, position);
+CREATE TABLE IF NOT EXISTS hint_blocks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  hint_id INTEGER NOT NULL REFERENCES hints(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  type TEXT NOT NULL,
   text TEXT NOT NULL DEFAULT '',
   photo_path TEXT,
   photo_original_path TEXT,
   filter_settings TEXT,
   map_path TEXT,
-  map_data TEXT,
-  is_last INTEGER NOT NULL DEFAULT 0
+  map_data TEXT
 );
-CREATE INDEX IF NOT EXISTS hints_hunt_pos ON hints(hunt_id, position);
+CREATE INDEX IF NOT EXISTS hint_blocks_hint_pos ON hint_blocks(hint_id, position);
+CREATE TABLE IF NOT EXISTS pending_signups (
+  token_hash TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  consented_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  invited_by INTEGER
+);
 `;
+
+function columns(sqlite: Database.Database, table: string): string[] {
+  return (sqlite.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+}
+
+/** Ältere Datenbanken nachziehen. Läuft bei jedem Start, ändert aber nur, was noch fehlt. */
+function migrate(sqlite: Database.Database) {
+  sqlite.transaction(() => {
+    const userCols = columns(sqlite, "users");
+    if (!userCols.includes("created_at")) sqlite.exec("ALTER TABLE users ADD COLUMN created_at INTEGER");
+    if (!userCols.includes("consented_at")) sqlite.exec("ALTER TABLE users ADD COLUMN consented_at INTEGER");
+    if (!columns(sqlite, "hints").includes("title")) sqlite.exec("ALTER TABLE hints ADD COLUMN title TEXT");
+    if (!userCols.includes("invite_code")) sqlite.exec("ALTER TABLE users ADD COLUMN invite_code TEXT");
+    if (!userCols.includes("invited_by")) sqlite.exec("ALTER TABLE users ADD COLUMN invited_by INTEGER");
+    sqlite.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_invite_code ON users(invite_code)");
+    if (!columns(sqlite, "pending_signups").includes("invited_by")) sqlite.exec("ALTER TABLE pending_signups ADD COLUMN invited_by INTEGER");
+
+    // Früher hatte ein Hinweis feste Felder (Foto, Text, Karte). Daraus werden Details in genau
+    // der Reihenfolge, in der die Spielenden sie bisher gesehen haben.
+    if (columns(sqlite, "hints").includes("photo_path")) {
+      type Old = {
+        id: number;
+        text: string;
+        photo_path: string | null;
+        photo_original_path: string | null;
+        filter_settings: string | null;
+        map_path: string | null;
+        map_data: string | null;
+      };
+      const old = sqlite
+        .prepare("SELECT id, text, photo_path, photo_original_path, filter_settings, map_path, map_data FROM hints")
+        .all() as Old[];
+      const insert = sqlite.prepare(
+        `INSERT INTO hint_blocks (hint_id, position, type, text, photo_path, photo_original_path, filter_settings, map_path, map_data)
+         VALUES (@hintId, @position, @type, @text, @photoPath, @photoOriginalPath, @filterSettings, @mapPath, @mapData)`,
+      );
+      for (const h of old) {
+        const blocks = [];
+        if (h.photo_path || h.photo_original_path)
+          blocks.push({ type: "image", photoPath: h.photo_path, photoOriginalPath: h.photo_original_path, filterSettings: h.filter_settings });
+        if (h.text.trim()) blocks.push({ type: "text", text: h.text });
+        if (h.map_path || h.map_data) blocks.push({ type: "map", mapPath: h.map_path, mapData: h.map_data });
+        blocks.forEach((b, i) =>
+          insert.run({
+            hintId: h.id,
+            position: i + 1,
+            text: "",
+            photoPath: null,
+            photoOriginalPath: null,
+            filterSettings: null,
+            mapPath: null,
+            mapData: null,
+            ...b,
+          }),
+        );
+      }
+      for (const col of ["text", "photo_path", "photo_original_path", "filter_settings", "map_path", "map_data"]) {
+        sqlite.exec(`ALTER TABLE hints DROP COLUMN ${col}`);
+      }
+    }
+  })();
+}
 
 function open() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -50,6 +128,7 @@ function open() {
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
   sqlite.exec(BOOTSTRAP);
+  migrate(sqlite);
 
   // Ersten Admin aus den Umgebungsvariablen anlegen, solange es ihn noch nicht gibt.
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -58,8 +137,8 @@ function open() {
     const exists = sqlite.prepare("SELECT id FROM users WHERE email = ?").get(email);
     if (!exists) {
       sqlite
-        .prepare("INSERT INTO users (email, password_hash) VALUES (?, ?)")
-        .run(email, hashPassword(password));
+        .prepare("INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, ?)")
+        .run(email, hashPassword(password), Date.now());
     }
   }
   return { orm: drizzle(sqlite, { schema }), sqlite };

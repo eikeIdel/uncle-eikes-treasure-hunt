@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { I18nProvider } from "@/i18n/client";
+import { getDict, getLocale } from "@/i18n/server";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Uncle Eikes Schatzsuche",
-  description: "Schnitzeljagd mit QR-Codes und handgezeichneten Hinweisen",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDict();
+  return { title: t.appTitle, description: t.appDescription };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -13,10 +15,13 @@ export const viewport: Viewport = {
   themeColor: "#e9e4d8",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
   return (
-    <html lang="de" className="h-full antialiased">
-      <body className="min-h-full">{children}</body>
+    <html lang={locale} className="h-full antialiased">
+      <body className="min-h-full">
+        <I18nProvider locale={locale}>{children}</I18nProvider>
+      </body>
     </html>
   );
 }

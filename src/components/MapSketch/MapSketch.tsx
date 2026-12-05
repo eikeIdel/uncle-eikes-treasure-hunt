@@ -23,6 +23,8 @@ import {
 import { AutoLayer, Frame, HAND_FONT, ItemView } from "./layers";
 import { exportPng } from "./exportPng";
 import { Segmented } from "../SketchEditor";
+import { useLocale, useT } from "@/i18n/client";
+import { useInlineConfirm } from "../InlineConfirm";
 
 type Tool = "pen" | "thick" | "arrow" | "x" | "text" | "move" | "eraser";
 type Phase = "locate" | "draw";
@@ -30,29 +32,24 @@ type Snapshot = Pick<MapData, "items" | "hidden">;
 type TextDialog = { id?: string; x: number; y: number; rot: number; size: number; text: string; suggestion?: string };
 type SearchResult = { display_name: string; lat: string; lon: string; boundingbox?: [string, string, string, string] };
 
-const TOOLS: { id: Tool; label: string; title: string }[] = [
-  { id: "pen", label: "✎ Stift", title: "Freihand, dünn" },
-  { id: "thick", label: "✎ Dick", title: "Freihand, dick" },
-  { id: "arrow", label: "➜ Pfeil", title: "Pfeil ziehen" },
-  { id: "x", label: "✕ Ziel", title: "X für das Ziel setzen" },
-  { id: "text", label: "T Text", title: "Text setzen – auf eine Straße tippen schlägt ihren Namen vor" },
-  { id: "move", label: "✥ Verschieben", title: "Text, X, Pfeil oder Strich verschieben" },
-  { id: "eraser", label: "⌫ Radierer", title: "Elemente oder Kartendetails wegradieren" },
-];
+const TOOLS: Tool[] = ["pen", "thick", "arrow", "x", "text", "move", "eraser"];
 
 const MIN_ZOOM_FOR_DATA = 14;
 const PAPER = { white: "#fbf8f1", parchment: "#f1e3c2" } as const;
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export default function MapSketch({
-  hintId,
+  endpoint,
   initial,
   onSaved,
 }: {
-  hintId: number;
+  /** API-Adresse des Karten-Details, z. B. `/api/blocks/7/map`. */
+  endpoint: string;
   initial: MapData | null;
   onSaved: (mapPath: string | null) => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const [data, setData] = useState<MapData>(initial ?? emptyMapData());
   const [phase, setPhase] = useState<Phase>(initial ? "draw" : "locate");
   const [tool, setTool] = useState<Tool>("pen");
@@ -74,6 +71,8 @@ export default function MapSketch({
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [leafletZoomNow, setLeafletZoomNow] = useState(6);
   const [mapReady, setMapReady] = useState(false);
+  const [saved, setSaved] = useState(!!initial);
+  const [ask, confirmUi] = useInlineConfirm();
 
   const stageRef = useRef<HTMLDivElement>(null);
   const mapDivRef = useRef<HTMLDivElement>(null);
@@ -91,7 +90,7 @@ export default function MapSketch({
       const map = L.map(mapDivRef.current, { zoomControl: true, zoomSnap: 0.25, attributionControl: true });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
+        attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">${t.map.osmContributors}</a>`,
       }).addTo(map);
       map.on("zoomend", () => setLeafletZoomNow(map.getZoom()));
       if (initial?.view) {
@@ -143,15 +142,15 @@ export default function MapSketch({
   async function search(e: React.FormEvent) {
     e.preventDefault();
     if (!query.trim()) return;
-    setBusy("Suche …");
+    setBusy(t.map.searching);
     setResults(null);
     try {
-      const url = `${NOMINATIM_URL}?format=jsonv2&limit=6&accept-language=de&q=${encodeURIComponent(query.trim())}`;
+      const url = `${NOMINATIM_URL}?format=jsonv2&limit=6&accept-language=${locale}&q=${encodeURIComponent(query.trim())}`;
       const res = await fetch(url, { headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error();
       setResults(await res.json());
     } catch {
-      setStatus({ kind: "error", text: "Die Adresssuche ist gerade nicht erreichbar. Verschieb die Karte einfach von Hand." });
+      setStatus({ kind: "error", text: t.map.searchUnavailable });
     } finally {
       setBusy(null);
     }
@@ -170,16 +169,20 @@ export default function MapSketch({
   function locateMe() {
     navigator.geolocation?.getCurrentPosition(
       (p) => mapRef.current?.setView([p.coords.latitude, p.coords.longitude], 17),
-      () => setStatus({ kind: "error", text: "Standort nicht verfügbar. Erlaube den Zugriff oder such nach einer Adresse." }),
+      () => setStatus({ kind: "error", text: t.map.noLocation }),
       { enableHighAccuracy: true, timeout: 10000 },
     );
   }
 
-  async function takeView() {
+  function takeView() {
+    if (data.items.length) ask(t.map.newViewConfirm, applyView);
+    else applyView();
+  }
+
+  async function applyView() {
     const map = mapRef.current;
     const div = mapDivRef.current;
     if (!map || !div) return;
-    if (data.items.length && !confirm("Ein neuer Ausschnitt löscht deine bisherigen Zeichnungen auf dieser Karte. Weiter?")) return;
     const c = map.getCenter();
     const view = viewFromLeaflet(c.lat, c.lng, map.getZoom(), div.clientWidth);
     setHistory([]);
@@ -188,10 +191,10 @@ export default function MapSketch({
     setDirty(true);
     setStatus(null);
     if (map.getZoom() < MIN_ZOOM_FOR_DATA) {
-      setStatus({ kind: "info", text: "Für die automatische Skizze bitte näher heranzoomen. Abpausen geht trotzdem." });
+      setStatus({ kind: "info", text: t.map.zoomInForAuto });
       return;
     }
-    setBusy("Lade Straßen und Gebäude von OpenStreetMap …");
+    setBusy(t.map.loadingOsm);
     try {
       const res = await fetch(OVERPASS_URL, {
         method: "POST",
@@ -201,19 +204,20 @@ export default function MapSketch({
       if (!res.ok) throw new Error(String(res.status));
       const features = featuresFromOverpass(await res.json(), view);
       setData((d) => (d.view === view ? { ...d, features } : d));
-      if (!features.length) setStatus({ kind: "info", text: "In diesem Ausschnitt gibt es keine Kartendaten. Pausen kannst du trotzdem." });
+      if (!features.length) setStatus({ kind: "info", text: t.map.noData });
     } catch {
-      setStatus({
-        kind: "error",
-        text: "Die Straßendaten ließen sich nicht laden (OpenStreetMap ist evtl. überlastet). Du kannst die Karte trotzdem abpausen oder es gleich noch mal versuchen.",
-      });
+      setStatus({ kind: "error", text: t.map.osmFailed });
     } finally {
       setBusy(null);
     }
   }
 
   function blankSheet() {
-    if (data.items.length && !confirm("Das löscht deine bisherigen Zeichnungen auf dieser Karte. Weiter?")) return;
+    if (data.items.length) ask(t.map.blankConfirm, applyBlank);
+    else applyBlank();
+  }
+
+  function applyBlank() {
     setData((d) => ({ ...d, view: null, features: null, hidden: [], items: [] }));
     setHistory([]);
     setPhase("draw");
@@ -362,18 +366,19 @@ export default function MapSketch({
   // ---------- Speichern ----------
   async function save() {
     if (!svgRef.current) return;
-    setBusy("Speichere Karte …");
+    setBusy(t.map.savingMap);
     setStatus(null);
     try {
       const png = await exportPng(svgRef.current);
       const form = new FormData();
       form.append("png", png, "karte.png");
       form.append("data", JSON.stringify(data));
-      const res = await fetch(`/api/hints/${hintId}/map`, { method: "POST", body: form });
+      const res = await fetch(endpoint, { method: "POST", body: form });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Speichern fehlgeschlagen");
+      if (!res.ok) throw new Error(json.error ?? t.common.saveFailed);
       setDirty(false);
-      setStatus({ kind: "ok", text: "Karte gespeichert." });
+      setSaved(true);
+      setStatus({ kind: "ok", text: t.map.mapSaved });
       onSaved(json.mapPath);
     } catch (e) {
       setStatus({ kind: "error", text: (e as Error).message });
@@ -383,9 +388,9 @@ export default function MapSketch({
   }
 
   async function remove() {
-    if (!confirm("Karte von diesem Hinweis entfernen?")) return;
-    const res = await fetch(`/api/hints/${hintId}/map`, { method: "DELETE" });
+    const res = await fetch(endpoint, { method: "DELETE" });
     if (res.ok) {
+      setSaved(false);
       setData(emptyMapData());
       setHistory([]);
       setPhase("locate");
@@ -408,19 +413,19 @@ export default function MapSketch({
               className="field min-w-0 flex-1"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Adresse oder Ort suchen, z. B. Stadtpark Hamburg"
-              aria-label="Adresse suchen"
+              placeholder={t.map.searchPlaceholder}
+              aria-label={t.map.searchAria}
             />
             <button className="btn btn-ghost" disabled={!!busy}>
-              Suchen
+              {t.map.search}
             </button>
             <button type="button" className="btn btn-ghost" onClick={locateMe}>
-              📍 Mein Standort
+              {t.map.myLocation}
             </button>
           </form>
           {results && (
             <ul className="grid max-h-56 gap-1 overflow-auto rounded-lg border border-line bg-paper p-1">
-              {results.length === 0 && <li className="p-2 text-sm text-muted">Nichts gefunden.</li>}
+              {results.length === 0 && <li className="p-2 text-sm text-muted">{t.map.nothingFound}</li>}
               {results.map((r, i) => (
                 <li key={i}>
                   <button type="button" onClick={() => goTo(r)} className="w-full rounded-md p-2 text-left text-sm hover:bg-accent-soft">
@@ -432,23 +437,23 @@ export default function MapSketch({
           )}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Zeichenwerkzeuge">
-          {TOOLS.map((t) => (
+        <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label={t.map.toolbar}>
+          {TOOLS.map((id) => (
             <button
-              key={t.id}
+              key={id}
               type="button"
-              title={t.title}
-              aria-pressed={tool === t.id}
-              onClick={() => setTool(t.id)}
+              title={t.map.tools[id][1]}
+              aria-pressed={tool === id}
+              onClick={() => setTool(id)}
               className={`rounded-lg border px-2.5 py-1.5 text-sm font-semibold ${
-                tool === t.id ? "border-accent bg-accent text-white" : "border-line bg-paper text-ink hover:border-accent"
+                tool === id ? "border-accent bg-accent text-white" : "border-line bg-paper text-ink hover:border-accent"
               }`}
             >
-              {t.label}
+              {t.map.tools[id][0]}
             </button>
           ))}
-          <button type="button" className="btn btn-ghost !px-2.5 !py-1.5" onClick={undo} disabled={!history.length} title="Rückgängig">
-            ↶ Rückgängig
+          <button type="button" className="btn btn-ghost !px-2.5 !py-1.5" onClick={undo} disabled={!history.length} title={t.map.undoTitle}>
+            {t.map.undo}
           </button>
         </div>
       )}
@@ -503,7 +508,7 @@ export default function MapSketch({
           <Frame w={W} h={H} />
           {hasMap && (
             <text x={W - 18} y={H - 16} textAnchor="end" fontFamily="Karla, sans-serif" fontSize={11} fill="#6d675b">
-              © OpenStreetMap-Mitwirkende
+              © {t.map.osmContributors}
             </text>
           )}
         </svg>
@@ -517,13 +522,13 @@ export default function MapSketch({
         {dialog && (
           <div className="absolute inset-x-2 bottom-2 z-[700] mx-auto grid max-w-md gap-2 rounded-xl border border-line bg-paper p-3 shadow-xl sm:inset-x-auto sm:right-3">
             {dialog.suggestion && !dialog.id && (
-              <p className="m-0 text-xs text-muted">Straße erkannt: „{dialog.suggestion}“</p>
+              <p className="m-0 text-xs text-muted">{t.map.streetDetected(dialog.suggestion)}</p>
             )}
             <input
               autoFocus
               className="field font-hand text-lg"
               value={dialog.text}
-              placeholder="Text, z. B. Straßenname"
+              placeholder={t.map.textPlaceholder}
               onChange={(e) => setDialog({ ...dialog, text: e.target.value })}
               onKeyDown={(e) => {
                 if (e.key === "Enter") saveText();
@@ -532,25 +537,25 @@ export default function MapSketch({
             />
             <div className="grid grid-cols-2 gap-3">
               <label className="grid text-xs font-semibold">
-                Drehen {dialog.rot}°
+                {t.map.rotate} {dialog.rot}°
                 <input type="range" min={-90} max={90} value={dialog.rot} onChange={(e) => setDialog({ ...dialog, rot: Number(e.target.value) })} />
               </label>
               <label className="grid text-xs font-semibold">
-                Größe
+                {t.map.size}
                 <input type="range" min={12} max={44} value={dialog.size} onChange={(e) => setDialog({ ...dialog, size: Number(e.target.value) })} />
               </label>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary" onClick={saveText}>
-                Übernehmen
+                {t.map.apply}
               </button>
               {dialog.id && (
                 <button type="button" className="btn btn-danger" onClick={() => setDialog({ ...dialog, text: "" })}>
-                  Leeren
+                  {t.map.clear}
                 </button>
               )}
               <button type="button" className="btn btn-ghost" onClick={() => setDialog(null)}>
-                Abbrechen
+                {t.common.cancel}
               </button>
             </div>
           </div>
@@ -561,21 +566,17 @@ export default function MapSketch({
       {phase === "locate" ? (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn btn-primary" onClick={takeView}>
-            Ausschnitt übernehmen
+            {t.map.takeView}
           </button>
           <button type="button" className="btn btn-ghost" onClick={blankSheet}>
-            Ohne Karte zeichnen
+            {t.map.blank}
           </button>
-          {initial && (
+          {(saved || data.view || data.items.length > 0) && (
             <button type="button" className="btn btn-ghost" onClick={() => setPhase("draw")}>
-              Abbrechen
+              {t.common.cancel}
             </button>
           )}
-          <span className="text-sm text-muted">
-            {leafletZoomNow < MIN_ZOOM_FOR_DATA
-              ? "Zoom so weit hinein, dass die Straßen rund ums Versteck gut zu sehen sind."
-              : "Passt der Ausschnitt? Dann übernehmen."}
-          </span>
+          <span className="text-sm text-muted">{leafletZoomNow < MIN_ZOOM_FOR_DATA ? t.map.zoomInHint : t.map.viewOk}</span>
         </div>
       ) : (
         <div className="grid gap-3 rounded-xl border border-line bg-panel p-3 sm:grid-cols-2">
@@ -587,37 +588,33 @@ export default function MapSketch({
                 checked={data.auto.enabled}
                 onChange={(e) => commitAuto({ enabled: e.target.checked })}
               />
-              Automatische Skizze aus OpenStreetMap
+              {t.map.autoSketch}
             </label>
             <label className="grid gap-0.5 text-sm">
               <span className="flex justify-between font-semibold">
-                Rauheit <output className="font-normal text-muted">{data.auto.roughness.toFixed(1)}</output>
+                {t.map.roughness} <output className="font-normal text-muted">{data.auto.roughness.toFixed(1)}</output>
               </span>
               <input type="range" min={0} max={3} step={0.1} value={data.auto.roughness} onChange={(e) => commitAuto({ roughness: Number(e.target.value) })} />
             </label>
-            <span className="text-sm font-semibold">Detailgrad</span>
+            <span className="text-sm font-semibold">{t.map.detail}</span>
             <Segmented
-              options={[
-                ["1", "Hauptstraßen"],
-                ["2", "Alle Straßen"],
-                ["3", "Mit Wegen"],
-              ]}
+              options={t.map.detailLevels.map((l, i) => [String(i + 1), l] as [string, string])}
               value={String(data.auto.detail)}
               onChange={(v) => commitAuto({ detail: Number(v) as 1 | 2 | 3 })}
             />
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <label className="flex items-center gap-2">
                 <input type="checkbox" className="accent-accent" checked={data.auto.buildings} onChange={(e) => commitAuto({ buildings: e.target.checked })} />
-                Gebäude
+                {t.map.buildings}
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" className="accent-accent" checked={data.auto.labels} onChange={(e) => commitAuto({ labels: e.target.checked })} />
-                Straßennamen
+                {t.map.streetNames}
               </label>
             </div>
             {data.hidden.length > 0 && (
               <button type="button" className="justify-self-start text-sm text-accent underline" onClick={() => commit((d) => ({ ...d, hidden: [] }))}>
-                {data.hidden.length} wegradierte Details wiederherstellen
+                {t.map.restoreErased(data.hidden.length)}
               </button>
             )}
           </fieldset>
@@ -626,14 +623,14 @@ export default function MapSketch({
             {hasMap && (
               <label className="flex items-center gap-2 text-sm font-semibold">
                 <input type="checkbox" className="accent-accent" checked={showTemplate} onChange={(e) => setShowTemplate(e.target.checked)} />
-                Vorlage (echte Karte) einblenden
+                {t.map.showTemplate}
               </label>
             )}
-            <span className="text-sm font-semibold">Papier</span>
+            <span className="text-sm font-semibold">{t.map.paper}</span>
             <Segmented
               options={[
-                ["white", "Weiß"],
-                ["parchment", "Pergament"],
+                ["white", t.map.papers.white],
+                ["parchment", t.map.papers.parchment],
               ]}
               value={data.paper}
               onChange={(v) => {
@@ -643,14 +640,14 @@ export default function MapSketch({
             />
             <div className="mt-1 flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary" onClick={save} disabled={!!busy || !dirty}>
-                {dirty ? "Karte speichern" : "Gespeichert"}
+                {dirty ? t.map.saveMap : t.common.savedShort}
               </button>
               <button type="button" className="btn btn-ghost" onClick={() => setPhase("locate")}>
-                Anderen Ort wählen
+                {t.map.otherPlace}
               </button>
-              {initial && (
-                <button type="button" className="btn btn-danger" onClick={remove}>
-                  Karte entfernen
+              {saved && (
+                <button type="button" className="btn btn-danger" onClick={() => ask(t.map.removeConfirm, remove)}>
+                  {t.map.removeMap}
                 </button>
               )}
             </div>
@@ -658,6 +655,7 @@ export default function MapSketch({
         </div>
       )}
 
+      {confirmUi}
       {status && (
         <p
           role={status.kind === "error" ? "alert" : "status"}
@@ -669,10 +667,7 @@ export default function MapSketch({
         </p>
       )}
       {drawing && (
-        <p className="m-0 text-xs text-muted">
-          Tipp: Mit „Text“ auf eine Straße tippen schlägt ihren Namen vor. Der Radierer entfernt auch einzelne Häuser oder Wege der
-          automatischen Skizze.
-        </p>
+        <p className="m-0 text-xs text-muted">{t.map.tip}</p>
       )}
     </div>
   );

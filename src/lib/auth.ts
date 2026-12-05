@@ -21,11 +21,16 @@ export async function login(email: string, password: string): Promise<boolean> {
     .where(eq(schema.users.email, email.trim().toLowerCase()))
     .get();
   if (!user || !verifyPassword(password, user.passwordHash)) return false;
+  await startSession(user.id);
+  return true;
+}
 
+/** Sitzung anlegen und Cookie setzen, z. B. nach Login oder bestätigter Registrierung. */
+export async function startSession(userId: number) {
   const id = newSessionId();
   const now = Date.now();
   db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, now)).run();
-  db.insert(schema.sessions).values({ id, userId: user.id, expiresAt: now + MAX_AGE_S * 1000 }).run();
+  db.insert(schema.sessions).values({ id, userId, expiresAt: now + MAX_AGE_S * 1000 }).run();
 
   (await cookies()).set(COOKIE, id, {
     httpOnly: true,
@@ -34,7 +39,6 @@ export async function login(email: string, password: string): Promise<boolean> {
     path: "/",
     maxAge: MAX_AGE_S,
   });
-  return true;
 }
 
 export async function logout() {

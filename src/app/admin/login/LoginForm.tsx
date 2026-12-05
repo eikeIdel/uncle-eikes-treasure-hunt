@@ -1,18 +1,20 @@
 "use client";
 
 import { useActionState } from "react";
+import { useT } from "@/i18n/client";
 import { loginAction } from "../actions";
 
 export default function LoginForm() {
+  const t = useT();
   const [state, action, pending] = useActionState(loginAction, undefined);
   return (
     <form action={action} className="mt-6 grid gap-4">
       <label className="grid gap-1 text-sm font-semibold">
-        E-Mail
+        {t.auth.email}
         <input className="field" type="email" name="email" autoComplete="username" defaultValue={state?.email} required />
       </label>
       <label className="grid gap-1 text-sm font-semibold">
-        Passwort
+        {t.auth.password}
         <input className="field" type="password" name="password" autoComplete="current-password" required />
       </label>
       {state?.error && (
@@ -21,7 +23,7 @@ export default function LoginForm() {
         </p>
       )}
       <button className="btn btn-primary" disabled={pending}>
-        {pending ? "Anmelden …" : "Anmelden"}
+        {pending ? t.auth.loggingIn : t.auth.login}
       </button>
     </form>
   );

@@ -11,13 +11,23 @@ export const MIME: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-const MAX_BYTES = 15 * 1024 * 1024;
+export const MAX_BYTES = 15 * 1024 * 1024;
+
+/** Fehler beim Hochladen. `code` übersetzt die aufrufende Route in die Sprache der Nutzenden. */
+export class UploadError extends Error {
+  constructor(
+    public code: "type" | "size",
+    public detail = "",
+  ) {
+    super(code);
+  }
+}
 
 /** Speichert ein hochgeladenes Bild unter zufälligem Namen und gibt den Dateinamen zurück. */
 export async function saveUpload(file: File, allowed: string[] = ["jpg", "png", "webp"]): Promise<string> {
   const ext = Object.entries(MIME).find(([, m]) => m === file.type)?.[0];
-  if (!ext || !allowed.includes(ext)) throw new Error(`Dateityp nicht erlaubt: ${file.type || "unbekannt"}`);
-  if (file.size > MAX_BYTES) throw new Error("Datei ist zu groß (max. 15 MB).");
+  if (!ext || !allowed.includes(ext)) throw new UploadError("type", file.type);
+  if (file.size > MAX_BYTES) throw new UploadError("size");
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const name = `${newFileId()}.${ext}`;
   fs.writeFileSync(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));

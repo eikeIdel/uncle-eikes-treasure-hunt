@@ -1,7 +1,7 @@
-# Uncle Eikes Schatzsuche
+# Unc' Eik's Treasure Hunt
 
-Eine Web-App für Schnitzeljagden mit QR-Codes. Du legst Hinweise an: Text, ein Foto im Skizzen-Stil und optional eine
-handgezeichnete Karte. Die Spielenden scannen mit dem Handy die QR-Codes an den Verstecken. Die App achtet auf die
+Eine Web-App für Schnitzeljagden mit QR-Codes. Du legst Hinweise an und baust jeden aus Details zusammen: Texte, Fotos
+im Skizzen-Stil und handgezeichnete Karten, so viele und in der Reihenfolge, wie du willst. Die Spielenden scannen mit dem Handy die QR-Codes an den Verstecken. Die App achtet auf die
 richtige Reihenfolge und zeigt, welche Hinweise schon gefunden wurden.
 
 Das vollständige Konzept steht in [`docs/konzept.md`](docs/konzept.md). Die ursprüngliche Testseite für den
@@ -11,14 +11,15 @@ Skizzen-Filter liegt in [`demo/skizzen-filter.html`](demo/skizzen-filter.html). 
 
 **Für dich (Verwaltung unter `/admin`)**
 
-1. Mit E-Mail und Passwort anmelden.
+1. Mit E-Mail und Passwort anmelden. Ein Konto anlegen geht nur über einen Einladungslink (siehe unten).
 2. Schnitzeljagd anlegen und Hinweise hinzufügen.
-3. Pro Hinweis:
+3. Pro Hinweis mit **„+ Detail hinzufügen“** beliebig viele Details anlegen und per Griff ⠿ oder Pfeilen sortieren:
    - **Text** schreiben.
-   - **Foto** aufnehmen oder hochladen und mit dem Skizzen-Filter einstellen: Tusche, kolorierte Skizze, Bleistift
+   - **Bild** aufnehmen, hochladen oder per Drag & Drop hineinziehen (auch direkt aus einem anderen Browserfenster;
+     dann holt der Server das Bild ab, nur von öffentlichen Adressen). Mit dem Skizzen-Filter einstellen: Tusche, kolorierte Skizze, Bleistift
      oder Schatzkarte, dazu Regler für Entsättigung, Ink, Glätten, Helligkeit, Kontrast und Papier. Gedrückt halten
      zeigt das Original. Das Original wird mitgespeichert, damit du den Filter später neu einstellen kannst.
-   - **Karte** (optional): Ort auf OpenStreetMap suchen, Ausschnitt übernehmen, dann
+   - **Karte**: Ort auf OpenStreetMap suchen, Ausschnitt übernehmen, dann
      - automatisch skizzieren lassen (Straßen, Wege, Gebäude, Wasser, Grünflächen, Straßennamen in Handschrift), und/oder
      - von Hand abpausen: Stift, Pfeil, X fürs Ziel, Text (auf eine Straße tippen schlägt ihren Namen vor), Verschieben,
        Radierer (entfernt auch einzelne Details der Automatik), Rückgängig. „Vorlage einblenden“ schaltet die echte
@@ -28,6 +29,10 @@ Skizzen-Filter liegt in [`demo/skizzen-filter.html`](demo/skizzen-filter.html). 
    - Der **Start-Code** öffnet Hinweis 1. Den gibst du den Spielenden.
    - Den Code für Hinweis *k* hängst du an den Ort, den Hinweis *k−1* beschreibt. Das steht auch auf jedem Kärtchen.
 
+**Sprache:** Oben gibt es einen Umschalter Deutsch/Englisch. Ohne Auswahl richtet sich die App nach der
+Browsersprache. Übersetzt wird die Oberfläche, deine Hinweistexte bleiben, wie du sie schreibst. Alle Texte stehen in
+`src/i18n/de.ts` und `src/i18n/en.ts`.
+
 **Für die Spielenden (Handy)**
 
 - Start-Code scannen (Handy-Kamera oder der Knopf auf der Startseite). Der Hinweis öffnet sich.
@@ -35,6 +40,15 @@ Skizzen-Filter liegt in [`demo/skizzen-filter.html`](demo/skizzen-filter.html). 
   gefundenen Hinweise.
 - Wer einen Code zu früh scannt, liest: *„Du bist noch nicht soweit. Erfülle erst deinen anderen Quest.“* Das prüft der
   Server, deshalb lässt sich auch nicht über Links vorspicken.
+- Am Ziel lädt die App ein, selbst ein Konto anzulegen und eine eigene Schatzsuche zu bauen. Der Knopf enthält den
+  Einladungslink der Person, die die Jagd gebaut hat (wird bei Bedarf automatisch erzeugt).
+
+**Registrierung nur mit Einladung:** Jedes Konto hat unter `/admin` („Leute einladen“) einen eigenen, dauerhaften
+Einladungslink (`/register?invite=…`). Er gilt beliebig oft, bis man einen neuen erzeugt; dann ist der alte ungültig.
+Ohne gültigen Link zeigt `/register` nur einen Hinweis. Gespeichert wird, wer wen eingeladen hat.
+Wer sich registriert, setzt einen Haken für die Einwilligung und bekommt eine Mail mit
+Bestätigungslink (24 Stunden gültig). Erst nach dem Klick auf „Konto aktivieren“ entsteht das Konto; Zeitpunkt der
+Einwilligung und der Anlage werden gespeichert. Jedes Konto sieht nur seine eigenen Schnitzeljagden.
 
 **Wichtig beim Umsortieren:** Jeder Hinweis, dessen Position sich ändert, bekommt einen neuen Code. Schon gedruckte
 Codes dieser Hinweise funktionieren danach nicht mehr. So kann es keine Verwechslung geben. Die App zeigt dann
@@ -43,7 +57,9 @@ Codes dieser Hinweise funktionieren danach nicht mehr. So kann es keine Verwechs
 ## Technik
 
 - Next.js 16 (App Router) und TypeScript, Tailwind CSS
-- SQLite (`better-sqlite3`) mit Drizzle ORM. Die Tabellen werden beim ersten Zugriff automatisch angelegt.
+- SQLite (`better-sqlite3`) mit Drizzle ORM. Die Tabellen werden beim ersten Zugriff automatisch angelegt, ältere
+  Datenbanken beim Start automatisch umgestellt (z. B. Hinweise mit festen Feldern → Details).
+- Mail-Versand per SMTP mit `nodemailer`
 - Skizzen-Filter als WebGL-Shader im Browser (`src/lib/sketch.ts`). Der Ink-Effekt folgt glfx.js (MIT).
 - Karten: Leaflet, OpenStreetMap-Kacheln, Nominatim (Suche), Overpass (Vektordaten), Rough.js, perfect-freehand
 - QR: `qrcode` (Erzeugen) und `qr-scanner` (Scannen im Browser, braucht HTTPS)
@@ -72,7 +88,9 @@ Die Daten landen in `./data` (Datenbank `treasure.db` und Ordner `uploads/`).
    | --- | --- | --- |
    | `ADMIN_EMAIL` | `du@example.com` | erster Login, wird beim Start angelegt |
    | `ADMIN_PASSWORD` | langes Passwort | Passwort dafür; nachträgliches Ändern der Variable ändert ein bestehendes Konto nicht |
-   | `PUBLIC_URL` | `https://schatz.example.com` | Adresse in den QR-Codes, **unbedingt setzen** |
+   | `PUBLIC_URL` | `https://schatz.example.com` | Adresse in den QR-Codes und Bestätigungs-Mails, **unbedingt setzen** |
+   | `SMTP_URL` | `smtps://user:pass@smtp.example.com:465` | Mail-Versand für die Registrierung; ohne ist sie abgeschaltet |
+   | `MAIL_FROM` | `Unc' Eik's Treasure Hunt <schatz@example.com>` | Absender der Bestätigungs-Mails |
 
 5. Domain eintragen. Coolify holt das HTTPS-Zertifikat (Let's Encrypt). HTTPS ist Pflicht, sonst erlaubt das Handy
    keinen Kamerazugriff.
